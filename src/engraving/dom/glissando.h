@@ -70,6 +70,7 @@ class Glissando final : public SLine
     M_PROPERTY(FontStyle, fontStyle, setFontStyle)
     M_PROPERTY(int, easeIn, setEaseIn)
     M_PROPERTY(int, easeOut, setEaseOut)
+    M_PROPERTY(int, startDelay, setStartDelay)
 
 public:
     static constexpr double GLISS_PALETTE_WIDTH = 4.0;

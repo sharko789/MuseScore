@@ -25,6 +25,7 @@
 
 #include "mpe/tests/utils/articulationutils.h"
 
+#include "engraving/dom/glissando.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
@@ -874,6 +875,236 @@ TEST_F(Engraving_PlaybackEventsRendererTests, TwoNotes_Continuous_Glissando)
             noteEventNum++;
         }
     }
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackEventsRendererTests_TwoNotes_Continuous_Glissando_StartDelay
+ * @details In this case we're gonna render a simple piece of score with a single measure,
+ *          which starts with F4 and B4 quarter notes connected by ContinuousGlissando articulation.
+ *          The glissando is set to hold the starting pitch for the first half of its duration
+ *          (start delay = 50%) and then glide linearly to the target pitch.
+ *          See: https://github.com/musescore/MuseScore/issues/13160
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, TwoNotes_Continuous_Glissando_StartDelay)
+{
+    // [GIVEN] Simple piece of score (piano, 4/4, 120 bpm, Treble Cleff)
+    Score* score
+        = ScoreRW::readScore(PLAYBACK_EVENTS_RENDERING_DIR + "two_notes_continuous_glissando/two_notes_continuous_glissando.mscx");
+
+    ASSERT_TRUE(score);
+
+    Measure* firstMeasure = score->firstMeasure();
+    ASSERT_TRUE(firstMeasure);
+
+    Segment* firstSegment = firstMeasure->segments().firstCRSegment();
+    ASSERT_TRUE(firstSegment);
+
+    ChordRest* chord = firstSegment->nextChordRest(0);
+    ASSERT_TRUE(chord);
+
+    // [GIVEN] The portamento glissando with a 50% start delay and no easing
+    // (note-anchored glissandos live in the start note's spannerFor list)
+    Glissando* glissando = nullptr;
+    for (Note* note : toChord(chord)->notes()) {
+        for (Spanner* spanner : note->spannerFor()) {
+            if (spanner->type() == ElementType::GLISSANDO) {
+                glissando = toGlissando(spanner);
+                break;
+            }
+        }
+    }
+
+    ASSERT_TRUE(glissando);
+    ASSERT_EQ(glissando->glissandoStyle(), GlissandoStyle::PORTAMENTO);
+
+    glissando->setStartDelay(50);
+    ASSERT_EQ(glissando->easeIn(), 0);
+    ASSERT_EQ(glissando->easeOut(), 0);
+
+    // [GIVEN] Fulfill articulations profile with a linear 0..100 pitch ramp pattern
+    ArticulationPatternSegment rampSegment;
+    rampSegment.arrangementPattern = tests::createArrangementPattern(HUNDRED_PERCENT /*duration_factor*/, 0 /*timestamp_offset*/);
+    rampSegment.pitchPattern = tests::createSimplePitchPattern(10 /*increment_pitch_diff -> 0..100 linear ramp*/);
+    rampSegment.expressionPattern = tests::createSimpleExpressionPattern(dynamicLevelFromType(mpe::DynamicType::Natural));
+
+    ArticulationPattern rampPattern;
+    rampPattern.emplace(0, rampSegment);
+
+    m_defaultProfile->setPattern(ArticulationType::ContinuousGlissando, rampPattern);
+
+    // [GIVEN] Dummy context
+    PlaybackContextPtr ctx = std::make_shared<PlaybackContext>(score);
+
+    // [WHEN] Request to render a chord with the F4 note on it
+    PlaybackEventsMap result;
+    m_renderer.render(chord, 0, m_defaultProfile, ctx, result);
+
+    // [THEN] We expect that a single note event will be rendered from the chord
+    ASSERT_EQ(result.size(), 1);
+    ASSERT_EQ(result.begin()->second.size(), 1);
+
+    const mpe::NoteEvent& noteEvent = std::get<mpe::NoteEvent>(result.begin()->second.front());
+
+    // [THEN] The note event carries only the ContinuousGlissando articulation
+    EXPECT_EQ(noteEvent.expressionCtx().articulations.size(), 1);
+    auto glissIt = noteEvent.expressionCtx().articulations.find(ArticulationType::ContinuousGlissando);
+    ASSERT_TRUE(glissIt != noteEvent.expressionCtx().articulations.end());
+
+    // [THEN] The pitch curve holds the starting pitch (F4) until the 50% delay position,
+    // then ramps linearly to the target pitch (B4, 6 semitones above F4).
+    // The pattern values (0..100) are scaled by the occupied pitch range:
+    // 6 semitones * PITCH_LEVEL_STEP / PITCH_LEVEL_STEP * PITCH_LEVEL_STEP / 100 = 3.
+    PitchCurve expectedPitchCurve;
+    expectedPitchCurve.emplace(0, 0);
+    expectedPitchCurve.emplace(1000, 0);
+    expectedPitchCurve.emplace(2000, 0);
+    expectedPitchCurve.emplace(3000, 0);
+    expectedPitchCurve.emplace(4000, 0);
+    expectedPitchCurve.emplace(5000, 0);
+    expectedPitchCurve.emplace(6000, 60);
+    expectedPitchCurve.emplace(7000, 120);
+    expectedPitchCurve.emplace(8000, 180);
+    expectedPitchCurve.emplace(9000, 240);
+    expectedPitchCurve.emplace(10000, 300);
+
+    EXPECT_EQ(noteEvent.pitchCtx().pitchCurve, expectedPitchCurve);
+
+    delete score;
+}
+
+/**
+ * @brief PlaybackEventsRendererTests_TwoNotes_Continuous_Glissando_EaseInOutDelay
+ * @details In this case we're gonna render a simple piece of score with a single measure,
+ *          which starts with F4 and B4 quarter notes connected by ContinuousGlissando articulation.
+ *          The glissando ease in, ease out and start delay values are read from the score file
+ *          and applied to the playback pitch curve: the pitch is held for the first 50% of the
+ *          duration, then follows a symmetric S-curve (ease in = ease out = 50%) to the target pitch.
+ *          See: https://github.com/musescore/MuseScore/issues/13160
+ */
+TEST_F(Engraving_PlaybackEventsRendererTests, TwoNotes_Continuous_Glissando_EaseInOutDelay)
+{
+    // [GIVEN] Simple piece of score (piano, 4/4, 120 bpm, Treble Cleff)
+    // with a portamento glissando carrying ease in/ease out/start delay values
+    Score* score
+        = ScoreRW::readScore(
+            PLAYBACK_EVENTS_RENDERING_DIR + "two_notes_continuous_glissando_eased/two_notes_continuous_glissando_eased.mscx");
+
+    ASSERT_TRUE(score);
+
+    Measure* firstMeasure = score->firstMeasure();
+    ASSERT_TRUE(firstMeasure);
+
+    Segment* firstSegment = firstMeasure->segments().firstCRSegment();
+    ASSERT_TRUE(firstSegment);
+
+    ChordRest* chord = firstSegment->nextChordRest(0);
+    ASSERT_TRUE(chord);
+
+    // [GIVEN] The glissando shaping values were read from the score file
+    // (note-anchored glissandos live in the start note's spannerFor list)
+    Glissando* glissando = nullptr;
+    for (Note* note : toChord(chord)->notes()) {
+        for (Spanner* spanner : note->spannerFor()) {
+            if (spanner->type() == ElementType::GLISSANDO) {
+                glissando = toGlissando(spanner);
+                break;
+            }
+        }
+    }
+
+    ASSERT_TRUE(glissando);
+    ASSERT_EQ(glissando->glissandoStyle(), GlissandoStyle::PORTAMENTO);
+    ASSERT_EQ(glissando->easeIn(), 50);
+    ASSERT_EQ(glissando->easeOut(), 50);
+    ASSERT_EQ(glissando->startDelay(), 50);
+
+    // [GIVEN] Fulfill articulations profile with a linear 0..100 pitch ramp pattern
+    ArticulationPatternSegment rampSegment;
+    rampSegment.arrangementPattern = tests::createArrangementPattern(HUNDRED_PERCENT /*duration_factor*/, 0 /*timestamp_offset*/);
+    rampSegment.pitchPattern = tests::createSimplePitchPattern(10 /*increment_pitch_diff -> 0..100 linear ramp*/);
+    rampSegment.expressionPattern = tests::createSimpleExpressionPattern(dynamicLevelFromType(mpe::DynamicType::Natural));
+
+    ArticulationPattern rampPattern;
+    rampPattern.emplace(0, rampSegment);
+
+    m_defaultProfile->setPattern(ArticulationType::ContinuousGlissando, rampPattern);
+
+    // [GIVEN] Dummy context
+    PlaybackContextPtr ctx = std::make_shared<PlaybackContext>(score);
+
+    // [WHEN] Request to render a chord with the F4 note on it
+    PlaybackEventsMap result;
+    m_renderer.render(chord, 0, m_defaultProfile, ctx, result);
+
+    // [THEN] We expect that a single note event will be rendered from the chord
+    ASSERT_EQ(result.size(), 1);
+    ASSERT_EQ(result.begin()->second.size(), 1);
+
+    const mpe::NoteEvent& noteEvent = std::get<mpe::NoteEvent>(result.begin()->second.front());
+
+    // [THEN] The note event carries only the ContinuousGlissando articulation
+    EXPECT_EQ(noteEvent.expressionCtx().articulations.size(), 1);
+    auto glissIt = noteEvent.expressionCtx().articulations.find(ArticulationType::ContinuousGlissando);
+    ASSERT_TRUE(glissIt != noteEvent.expressionCtx().articulations.end());
+
+    // [THEN] The pitch curve holds the starting pitch (F4) until the 50% delay position,
+    // then follows a symmetric S-curve to the target pitch (B4, 6 semitones above F4,
+    // full range = 300 pitch levels after scaling).
+    const PitchCurve& pitchCurve = noteEvent.pitchCtx().pitchCurve;
+
+    // The curve keeps the pattern positions
+    ASSERT_EQ(pitchCurve.size(), 11);
+
+    pitch_level_t previousValue = 0;
+    for (const auto& [position, value] : pitchCurve) {
+        // [THEN] The curve is monotonically non-decreasing
+        EXPECT_GE(value, previousValue);
+        previousValue = value;
+
+        if (position <= HUNDRED_PERCENT / 2) {
+            // [THEN] The pitch is held at the start until the delay position
+            EXPECT_EQ(value, 0) << "at position " << position;
+        }
+    }
+
+    // [THEN] The symmetric S-curve (ease in = ease out) is point-symmetric around the
+    // middle of the ramp: for every ramp progress q, Y(1 - q) = 1 - Y(q).
+    // Scaled to the full 300 pitch levels of the F4 -> B4 range this means
+    // value(p) + value(mirrored p) = 300 for each pair around the middle (7500).
+    auto valueAt = [&pitchCurve](const mpe::duration_percentage_t position) -> pitch_level_t {
+        auto it = pitchCurve.find(position);
+        EXPECT_TRUE(it != pitchCurve.cend());
+        return it != pitchCurve.cend() ? it->second : -1;
+    };
+
+    const pitch_level_t at6000 = valueAt(6000);
+    const pitch_level_t at7000 = valueAt(7000);
+    const pitch_level_t at8000 = valueAt(8000);
+    const pitch_level_t at9000 = valueAt(9000);
+
+    EXPECT_EQ(at6000 + at9000, 300);
+    EXPECT_EQ(at7000 + at8000, 300);
+
+    // [THEN] The ease in slows the beginning of the ramp down (linear would give 60 here)
+    EXPECT_GT(at6000, 0);
+    EXPECT_LT(at6000, 60);
+
+    // [THEN] Around the middle of the ramp the S-curve crosses the half-way point:
+    // the linear curve would give 120/180 here, the eased curve deviates symmetrically
+    EXPECT_LT(at7000, 150);
+    EXPECT_GT(at8000, 150);
+
+    // [THEN] By symmetry, the ease out keeps the end of the ramp close to the target
+    // (linear would give 240 here)
+    EXPECT_GT(at9000, 240);
+    EXPECT_LT(at9000, 300);
+
+    // [THEN] The curve reaches the full target pitch range at the end
+    auto endIt = pitchCurve.find(HUNDRED_PERCENT);
+    ASSERT_TRUE(endIt != pitchCurve.cend());
+    EXPECT_EQ(endIt->second, 300);
 
     delete score;
 }

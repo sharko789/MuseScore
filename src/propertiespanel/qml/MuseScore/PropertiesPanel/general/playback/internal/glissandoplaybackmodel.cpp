@@ -41,6 +41,9 @@ GlissandoPlaybackModel::GlissandoPlaybackModel(QObject* parent, const muse::modu
 void GlissandoPlaybackModel::createProperties()
 {
     m_styleType = buildPropertyItem(mu::engraving::Pid::GLISS_STYLE);
+    m_easeIn = buildPropertyItem(mu::engraving::Pid::GLISS_EASEIN);
+    m_easeOut = buildPropertyItem(mu::engraving::Pid::GLISS_EASEOUT);
+    m_startDelay = buildPropertyItem(mu::engraving::Pid::GLISS_START_DELAY);
 }
 
 void GlissandoPlaybackModel::requestElements()
@@ -52,6 +55,9 @@ void GlissandoPlaybackModel::requestElements()
 void GlissandoPlaybackModel::loadProperties()
 {
     loadPropertyItem(m_styleType);
+    loadPropertyItem(m_easeIn);
+    loadPropertyItem(m_easeOut);
+    loadPropertyItem(m_startDelay);
 }
 
 void GlissandoPlaybackModel::updateIsHarpGliss()
@@ -86,4 +92,19 @@ void GlissandoPlaybackModel::setIsHarpGliss(bool isHarpGliss)
 PropertyItem* GlissandoPlaybackModel::styleType() const
 {
     return m_styleType;
+}
+
+PropertyItem* GlissandoPlaybackModel::easeIn() const
+{
+    return m_easeIn;
+}
+
+PropertyItem* GlissandoPlaybackModel::easeOut() const
+{
+    return m_easeOut;
+}
+
+PropertyItem* GlissandoPlaybackModel::startDelay() const
+{
+    return m_startDelay;
 }

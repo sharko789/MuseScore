@@ -33,9 +33,9 @@ ExpandableBlank {
 
     required property GlissandoPlaybackModel model
 
-    property int navigationRowEnd: contentItem.navigationRowEnd
-
     readonly property bool isHarpGliss: model ? model.isHarpGliss : false
+    readonly property bool isPortamento: model && model.styleType && !model.styleType.isUndefined
+                                         && model.styleType.value === Glissando.STYLE_PORTAMENTO
 
     enabled: model ? !model.isEmpty : false
 
@@ -43,27 +43,84 @@ ExpandableBlank {
 
     width: parent.width
 
-    contentItemComponent: DropdownPropertyView {
-        width: root.width
+    contentItemComponent: Column {
+        width: parent.width
 
-        navigationName: "Glissando Style"
-        navigationPanel: root.navigation.panel
-        navigationRowStart: root.navigation.row + 1
+        spacing: 8
 
-        titleText: qsTrc("propertiespanel", "Style")
-        propertyItem: root.model ? root.model.styleType : null
+        DropdownPropertyView {
+            width: root.width
 
-        model: root.isHarpGliss
-               ? [
-                     { text: qsTrc("propertiespanel", "Default (Diatonic)"), value: Glissando.STYLE_DIATONIC },
-                     { text: qsTrc("propertiespanel", "Chromatic"), value: Glissando.STYLE_CHROMATIC }
-                 ]
-               : [
-                     { text: qsTrc("propertiespanel", "Chromatic"), value: Glissando.STYLE_CHROMATIC },
-                     { text: qsTrc("propertiespanel", "White keys"), value: Glissando.STYLE_WHITE_KEYS },
-                     { text: qsTrc("propertiespanel", "Black keys"), value: Glissando.STYLE_BLACK_KEYS },
-                     { text: qsTrc("propertiespanel", "Diatonic"), value: Glissando.STYLE_DIATONIC },
-                     { text: qsTrc("propertiespanel", "Portamento"), value: Glissando.STYLE_PORTAMENTO }
-                 ]
+            navigationName: "Glissando Style"
+            navigationPanel: root.navigation.panel
+            navigationRowStart: root.navigation.row + 1
+
+            titleText: qsTrc("propertiespanel", "Style")
+            propertyItem: root.model ? root.model.styleType : null
+
+            model: root.isHarpGliss
+                   ? [
+                         { text: qsTrc("propertiespanel", "Default (Diatonic)"), value: Glissando.STYLE_DIATONIC },
+                         { text: qsTrc("propertiespanel", "Chromatic"), value: Glissando.STYLE_CHROMATIC }
+                     ]
+                   : [
+                         { text: qsTrc("propertiespanel", "Chromatic"), value: Glissando.STYLE_CHROMATIC },
+                         { text: qsTrc("propertiespanel", "White keys"), value: Glissando.STYLE_WHITE_KEYS },
+                         { text: qsTrc("propertiespanel", "Black keys"), value: Glissando.STYLE_BLACK_KEYS },
+                         { text: qsTrc("propertiespanel", "Diatonic"), value: Glissando.STYLE_DIATONIC },
+                         { text: qsTrc("propertiespanel", "Portamento"), value: Glissando.STYLE_PORTAMENTO }
+                     ]
+        }
+
+        SpinBoxPropertyView {
+            visible: root.isPortamento
+
+            navigationName: "Ease in"
+            navigationPanel: root.navigation.panel
+            navigationRowStart: root.navigation.row + 2
+
+            titleText: qsTrc("propertiespanel", "Ease in")
+            propertyItem: root.model ? root.model.easeIn : null
+
+            minValue: 0
+            maxValue: 100
+            decimals: 0
+            step: 1
+            measureUnitsSymbol: "%"
+        }
+
+        SpinBoxPropertyView {
+            visible: root.isPortamento
+
+            navigationName: "Ease out"
+            navigationPanel: root.navigation.panel
+            navigationRowStart: root.navigation.row + 3
+
+            titleText: qsTrc("propertiespanel", "Ease out")
+            propertyItem: root.model ? root.model.easeOut : null
+
+            minValue: 0
+            maxValue: 100
+            decimals: 0
+            step: 1
+            measureUnitsSymbol: "%"
+        }
+
+        SpinBoxPropertyView {
+            visible: root.isPortamento
+
+            navigationName: "Start delay"
+            navigationPanel: root.navigation.panel
+            navigationRowStart: root.navigation.row + 4
+
+            titleText: qsTrc("propertiespanel", "Start delay")
+            propertyItem: root.model ? root.model.startDelay : null
+
+            minValue: 0
+            maxValue: 100
+            decimals: 0
+            step: 1
+            measureUnitsSymbol: "%"
+        }
     }
 }

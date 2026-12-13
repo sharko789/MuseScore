@@ -682,6 +682,9 @@ class EngravingItem : public apiv1::ScoreElement
     API_PROPERTY_T(int, glissEaseIn,      GLISS_EASEIN)
     /// For glissandos: The amount to ease out by on playback.
     API_PROPERTY_T(int, glissEaseOut,     GLISS_EASEOUT)
+    /// For glissandos: The percentage of the glissando duration to delay
+    /// the pitch change by on playback.
+    API_PROPERTY_T(int, glissStartDelay,  GLISS_START_DELAY)
     /// For lines: Whether they can be diagonal,
     /// as opposed to locked horizontal.
     API_PROPERTY_T(bool, diagonal,        DIAGONAL)

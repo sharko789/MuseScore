@@ -235,6 +235,7 @@ enum class Pid : short {
     GLISS_SHIFT,
     GLISS_EASEIN,
     GLISS_EASEOUT,
+    GLISS_START_DELAY,
     DIAGONAL,
     GROUP_NODES,
     LINE_STYLE,

@@ -227,6 +227,7 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::GLISS_SHIFT,                         P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "glissandoShift",                  QT_TRANSLATE_NOOP("engraving/propertyName", "glissando shift") },
     { Pid::GLISS_EASEIN,                        P_TYPE::INT,                       PropertyGroup::APPEARANCE, false, "easeInSpin",                      QT_TRANSLATE_NOOP("engraving/propertyName", "ease in") },
     { Pid::GLISS_EASEOUT,                       P_TYPE::INT,                       PropertyGroup::APPEARANCE, false, "easeOutSpin",                     QT_TRANSLATE_NOOP("engraving/propertyName", "ease out") },
+    { Pid::GLISS_START_DELAY,                   P_TYPE::INT,                       PropertyGroup::APPEARANCE, false, "startDelaySpin",                  QT_TRANSLATE_NOOP("engraving/propertyName", "start delay") },
     { Pid::DIAGONAL,                            P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "diagonal",                        QT_TRANSLATE_NOOP("engraving/propertyName", "diagonal") },
     { Pid::GROUP_NODES,                         P_TYPE::GROUPS,                    PropertyGroup::NONE,       false, "",                                QT_TRANSLATE_NOOP("engraving/propertyName", "groups") },
     { Pid::LINE_STYLE,                          P_TYPE::LINE_TYPE,                 PropertyGroup::APPEARANCE, true,  "lineStyle",                       QT_TRANSLATE_NOOP("engraving/propertyName", "line style") },

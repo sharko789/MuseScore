@@ -2771,6 +2771,8 @@ void TRead::read(Glissando* g, XmlReader& e, ReadContext& ctx)
             g->setEaseIn(e.readInt());
         } else if (tag == "easeOutSpin") {
             g->setEaseOut(e.readInt());
+        } else if (tag == "startDelaySpin") {
+            g->setStartDelay(e.readInt());
         } else if (tag == "glissandoShift") {
             g->setGlissandoShift(e.readBool());
         } else if (!TRead::readProperties(static_cast<SLine*>(g), e, ctx)) {

@@ -33,12 +33,18 @@ class GlissandoPlaybackModel : public PropertiesPanelAbstractModel
     QML_UNCREATABLE("Not creatable from QML")
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * styleType READ styleType CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * easeIn READ easeIn CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * easeOut READ easeOut CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * startDelay READ startDelay CONSTANT)
     Q_PROPERTY(bool isHarpGliss READ isHarpGliss NOTIFY isHarpGlissChanged)
 
 public:
     explicit GlissandoPlaybackModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
     PropertyItem* styleType() const;
+    PropertyItem* easeIn() const;
+    PropertyItem* easeOut() const;
+    PropertyItem* startDelay() const;
     bool isHarpGliss() const;
 
 signals:
@@ -54,6 +60,9 @@ private:
     void setIsHarpGliss(bool isHarpGliss);
 
     PropertyItem* m_styleType = nullptr;
+    PropertyItem* m_easeIn = nullptr;
+    PropertyItem* m_easeOut = nullptr;
+    PropertyItem* m_startDelay = nullptr;
 
     bool m_isHarpGliss = false;
 };

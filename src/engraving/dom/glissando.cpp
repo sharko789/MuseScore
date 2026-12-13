@@ -89,6 +89,7 @@ PropertyDelegate GlissandoSegment::resolvePropertyDelegate(Pid pid) const
     case Pid::GLISS_SHIFT:
     case Pid::GLISS_EASEIN:
     case Pid::GLISS_EASEOUT:
+    case Pid::GLISS_START_DELAY:
     case Pid::FONT_FACE:
     case Pid::FONT_SIZE:
     case Pid::FONT_STYLE:
@@ -108,10 +109,11 @@ Glissando::Glissando(DummyParentOr<Note> parent)
 {
     initElementStyle(&glissandoElementStyle);
 
-    static const std::array<Pid, 4> propertiesToInitialise {
+    static const std::array<Pid, 5> propertiesToInitialise {
         Pid::GLISS_SHIFT,
         Pid::GLISS_EASEIN,
         Pid::GLISS_EASEOUT,
+        Pid::GLISS_START_DELAY,
         Pid::DIAGONAL
     };
 
@@ -131,6 +133,7 @@ Glissando::Glissando(const Glissando& g)
     _glissandoShift = g._glissandoShift;
     _easeIn         = g._easeIn;
     _easeOut        = g._easeOut;
+    _startDelay     = g._startDelay;
     _showText       = g._showText;
     _fontStyle      = g._fontStyle;
     m_isHarpGliss   = g.m_isHarpGliss;
@@ -364,6 +367,8 @@ PropertyValue Glissando::getProperty(Pid propertyId) const
         return easeIn();
     case Pid::GLISS_EASEOUT:
         return easeOut();
+    case Pid::GLISS_START_DELAY:
+        return startDelay();
     case Pid::FONT_FACE:
         return _fontFace;
     case Pid::FONT_SIZE:
@@ -411,6 +416,9 @@ bool Glissando::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::GLISS_EASEOUT:
         setEaseOut(v.toInt());
         break;
+    case Pid::GLISS_START_DELAY:
+        setStartDelay(v.toInt());
+        break;
     case Pid::FONT_FACE:
         setFontFace(v.value<String>());
         break;
@@ -447,6 +455,7 @@ PropertyValue Glissando::propertyDefault(Pid propertyId) const
         return false;
     case Pid::GLISS_EASEIN:
     case Pid::GLISS_EASEOUT:
+    case Pid::GLISS_START_DELAY:
         return 0;
     case Pid::GLISS_TEXT:
         return style().styleV(Sid::glissandoText);
